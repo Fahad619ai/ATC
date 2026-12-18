@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LATAM & India Smart Timezone Converter</title>
+    <!-- Luxon for Accurate Timezone & DST -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/luxon/3.3.0/luxon.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1080px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        p.instruction {
+            text-align: center;
+            color: #16a085;
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 5px;
+            white-space: nowrap;
+        }
+        th, td {
+            padding: 9px 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #2c3e50;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85em;
+        }
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        .time-display {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #e74c3c;
+        }
+        /* Custom Time Cell Container holding the box and copy icon */
+        .custom-cell-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .custom-time-box {
+            padding: 6px 10px;
+            font-size: 0.95em;
+            font-weight: 500;
+            border: 2px solid #3498db;
+            border-radius: 5px;
+            flex-grow: 1;
+            box-sizing: border-box;
+            background: #fff;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 34px;
+        }
+        .custom-time-box:hover {
+            background-color: #f1f8ff;
+        }
+        /* Tiny Icon-only Copy Button */
+        .copy-btn {
+            background: transparent;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            padding: 6px 8px;
+            font-size: 0.9em;
+            color: #555;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .copy-btn:hover {
+            background: #e9ecef;
+            color: #000;
+            border-color: #999;
+        }
+        select {
+            padding: 6px;
+            font-size: 0.85em;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            width: 100%;
+        }
+        input[type="text"] {
+            padding: 6px 8px;
+            font-size: 0.9em;
+            border: 2px solid #9b59b6;
+            border-radius: 5px;
+            width: 100%;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease;
+        }
+        input:focus {
+            outline: none;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+        }
+        input:disabled, select:disabled {
+            background-color: #e9ecef;
+            border-color: #ced4da;
+            color: #6c757d;
+            cursor: not-allowed;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.85em;
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+
+        /* Combined Picker Modal (Calendar + Clock) */
+        .picker-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .picker-content {
+            background: #202124;
+            color: #fff;
+            width: 340px;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .picker-header {
+            font-size: 1.1em;
+            margin-bottom: 12px;
+            color: #bdc1c6;
+            text-align: center;
+            font-weight: bold;
+        }
+        .date-picker-row {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .date-picker-row input[type="date"] {
+            padding: 6px;
+            background: #303134;
+            color: #fff;
+            border: 1px solid #5f6368;
+            border-radius: 6px;
+            font-size: 1em;
+            width: 80%;
+            text-align: center;
+        }
+        .time-view-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            background: #303134;
+            padding: 8px;
+            border-radius: 10px;
+        }
+        .time-part {
+            padding: 2px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .time-part.active {
+            background: #8ab4f8;
+            color: #202124;
+        }
+        .am-pm-box {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 0.45em;
+        }
+        .am-pm-btn {
+            background: #3c4043;
+            color: #9aa0a6;
+            border: none;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .am-pm-btn.active {
+            background: #8ab4f8;
+            color: #202124;
+            font-weight: bold;
+        }
+        .clock-face {
+            width: 180px;
+            height: 180px;
+            background: #303134;
+            border-radius: 50%;
+            margin: 0 auto 15px auto;
+            position: relative;
+            cursor: pointer;
+        }
+        .clock-number {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            line-height: 28px;
+            text-align: center;
+            font-size: 0.85em;
+            font-weight: bold;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .clock-number.selected {
+            background: #8ab4f8;
+            color: #202124;
+        }
+        .picker-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .picker-actions button {
+            background: transparent;
+            color: #8ab4f8;
+            border: none;
+            padding: 6px 12px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .picker-actions button:hover {
+            background: rgba(138, 180, 248, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>🌍 LATAM & India Smart Timezone Converter</h2>
+        <p class="instruction">
+            💡 Type natural text in "Smart Prompt" (e.g. <code>kal 4 bje</code>, <code>8.30 pm</code>) & press <b>Enter</b>!
+        </p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Region / Country</th>
+                    <th>Timezone</th>
+                    <th>Real-Time Clock</th>
+                    <th>⏱️ Custom Time</th>
+                    <th>💬 Smart Prompt</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- India -->
+                <tr>
+                    <td>🇮🇳 India</td>
+                    <td>IST (UTC+5:30)</td>
+                    <td class="time-display" id="time-india">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-india" onclick="openPicker('india')"><span id="text-india">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-india', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-india" placeholder="e.g. kal 5.30 sham" onkeydown="handleEnter(event, 'india')" oninput="handleInputLock('india')"></td>
+                </tr>
+                <!-- Mexico City -->
+                <tr>
+                    <td>🇲🇽 Mexico (CDMX)</td>
+                    <td>CDT / CST</td>
+                    <td class="time-display" id="time-mexico">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-mexico" onclick="openPicker('mexico')"><span id="text-mexico">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-mexico', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-mexico" placeholder="e.g. 8.30 pm" onkeydown="handleEnter(event, 'mexico')" oninput="handleInputLock('mexico')"></td>
+                </tr>
+                <!-- Costa Rica -->
+                <tr>
+                    <td>🇨🇷 Costa Rica</td>
+                    <td>CST (Fixed UTC-6)</td>
+                    <td class="time-display" id="time-costarica">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-costarica" onclick="openPicker('costarica')"><span id="text-costarica">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-costarica', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-costarica" placeholder="..." onkeydown="handleEnter(event, 'costarica')" oninput="handleInputLock('costarica')"></td>
+                </tr>
+                <!-- Brazil & Argentina -->
+                <tr>
+                    <td>🇧🇷 Brazil (SP) & 🇦🇷 Argentina (BA)</td>
+                    <td>BRT / ART</td>
+                    <td class="time-display" id="time-brazil">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-brazil" onclick="openPicker('brazil')"><span id="text-brazil">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-brazil', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-brazil" placeholder="..." onkeydown="handleEnter(event, 'brazil')" oninput="handleInputLock('brazil')"></td>
+                </tr>
+                <!-- US PST -->
+                <tr>
+                    <td>🇺🇸 US West (PST)</td>
+                    <td>PST / PDT</td>
+                    <td class="time-display" id="time-pst">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-pst" onclick="openPicker('pst')"><span id="text-pst">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-pst', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-pst" placeholder="..." onkeydown="handleEnter(event, 'pst')" oninput="handleInputLock('pst')"></td>
+                </tr>
+                <!-- US CST -->
+                <tr>
+                    <td>🇺🇸 US Central (CST)</td>
+                    <td>CST / CDT</td>
+                    <td class="time-display" id="time-uscst">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-uscst" onclick="openPicker('uscst')"><span id="text-uscst">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-uscst', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-uscst" placeholder="..." onkeydown="handleEnter(event, 'uscst')" oninput="handleInputLock('uscst')"></td>
+                </tr>
+                <!-- US EST -->
+                <tr>
+                    <td>🇺🇸 US East (EST)</td>
+                    <td>EST / EDT</td>
+                    <td class="time-display" id="time-est">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-est" onclick="openPicker('est')"><span id="text-est">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-est', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-est" placeholder="..." onkeydown="handleEnter(event, 'est')" oninput="handleInputLock('est')"></td>
+                </tr>
+                <!-- CUSTOM ROW -->
+                <tr>
+                    <td>
+                        <select id="custom-dropdown" onchange="handleDropdownChange()">
+                            <option value="America/Bogota" selected>🇨🇴 Colombia (Bogota)</option>
+                            <option value="America/Lima">🇵🇪 Peru (Lima)</option>
+                            <option value="America/Santiago">🇨🇱 Chile (Santiago)</option>
+                            <option value="America/Caracas">🇻🇪 Venezuela (Caracas)</option>
+                            <option value="America/Montevideo">🇺🇾 Uruguay (Montevideo)</option>
+                            <option value="America/Guatemala">🇬🇹 Guatemala</option>
+                            <option value="America/Panama">🇵🇦 Panama</option>
+                            <option value="America/Guayaquil">🇪🇨 Ecuador (Guayaquil)</option>
+                            <option value="Europe/London">🇬🇧 UK (London)</option>
+                            <option value="Europe/Paris">🇫🇷 France (Paris)</option>
+                            <option value="Asia/Dubai">🇦🇪 UAE (Dubai)</option>
+                            <option value="Asia/Tokyo">🇯🇵 Japan (Tokyo)</option>
+                            <option value="Australia/Sydney">🇦🇺 Australia (Sydney)</option>
+                        </select>
+                    </td>
+                    <td id="zone-custom-label" style="font-weight: bold; font-size: 0.85em;">COT</td>
+                    <td class="time-display" id="time-custom">Loading...</td>
+                    <td>
+                        <div class="custom-cell-container">
+                            <div class="custom-time-box" id="display-custom" onclick="openPicker('custom')"><span id="text-custom">-- / -- / ---- --:-- --</span> 🕒</div>
+                            <button class="copy-btn" onclick="copyTimeText('text-custom', this)" title="Copy Custom Time">📋</button>
+                        </div>
+                    </td>
+                    <td><input type="text" id="prompt-custom" placeholder="..." onkeydown="handleEnter(event, 'custom')" oninput="handleInputLock('custom')"></td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="footer">
+            © Victor M
+        </div>
+    </div>
+
+    <!-- Modal for Calendar + Android Clock -->
+    <div class="picker-modal" id="clockModal">
+        <div class="picker-content">
+            <div class="picker-header">Select Date & Time</div>
+            
+            <div class="date-picker-row">
+                <input type="date" id="modalDateInput">
+            </div>
+
+            <div class="time-view-box">
+                <span class="time-part active" id="modalHour" onclick="switchMode('hour')">03</span>
+                <span>:</span>
+                <span class="time-part" id="modalMinute" onclick="switchMode('minute')">00</span>
+                <div class="am-pm-box">
+                    <button class="am-pm-btn active" id="btnAM" onclick="setAmPm('AM')">AM</button>
+                    <button class="am-pm-btn" id="btnPM" onclick="setAmPm('PM')">PM</button>
+                </div>
+            </div>
+
+            <div class="clock-face" id="clockFace"></div>
+
+            <div class="picker-actions">
+                <button onclick="closePicker(false)">Cancel</button>
+                <button onclick="closePicker(true)">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DateTime = luxon.DateTime;
+        const keys = ['india', 'mexico', 'costarica', 'brazil', 'pst', 'uscst', 'est', 'custom'];
+        const zoneMap = {
+            india: "Asia/Kolkata",
+            mexico: "America/Mexico_City",
+            costarica: "America/Costa_Rica",
+            brazil: "America/Sao_Paulo",
+            pst: "America/Los_Angeles",
+            uscst: "America/Chicago",
+            est: "America/New_York",
+            custom: "America/Bogota"
+        };
+
+        let currentActiveKey = null;
+        let storedValues = {};
+        let pickerState = { year: 2026, month: 8, day: 4, hour: 3, minute: 0, ampm: 'PM', mode: 'hour' };
+
+        function updateRealTimeClocks() {
+            zoneMap.custom = document.getElementById("custom-dropdown").value;
+            const now = DateTime.now();
+            const fmt = "EEE, MMM dd - hh:mm a";
+
+            keys.forEach(key => {
+                const zone = zoneMap[key];
+                document.getElementById(`time-${key}`).innerText = now.setZone(zone).toFormat(fmt);
+                if (key === 'custom') {
+                    const zoneObj = now.setZone(zone);
+                    document.getElementById("zone-custom-label").innerText = zoneObj.offsetNameShort || zoneObj.zoneName;
+                }
+            });
+        }
+
+        // Copy text function with tiny icon feedback
+        function copyTimeText(elementId, btnElement) {
+            const textToCopy = document.getElementById(elementId).innerText;
+            if (textToCopy.includes("--")) return; // Don't copy empty defaults
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                btnElement.innerText = "✓";
+                btnElement.style.color = "#27ae60";
+                btnElement.style.borderColor = "#27ae60";
+                setTimeout(() => {
+                    btnElement.innerText = "📋";
+                    btnElement.style.color = "";
+                    btnElement.style.borderColor = "";
+                }, 1000);
+            }).catch(err => {
+                console.error('Failed to copy text: ', err);
+            });
+        }
+
+        function handleInputLock(activeKey) {
+            const activeVal = document.getElementById(`prompt-${activeKey}`).value;
+            keys.forEach(k => {
+                if (k !== activeKey) {
+                    document.getElementById(`prompt-${k}`).disabled = activeVal.trim() !== "";
+                }
+            });
+            if (activeVal.trim() === "") resetToDefaults();
+        }
+
+        function resetToDefaults() {
+            keys.forEach(k => {
+                storedValues[k] = null;
+                document.getElementById(`text-${k}`).innerText = "-- / -- / ---- --:-- --";
+            });
+        }
+
+        function openPicker(key) {
+            currentActiveKey = key;
+            let dt = storedValues[key] || DateTime.now().setZone(zoneMap[key]);
+            
+            pickerState.year = dt.year;
+            pickerState.month = dt.month;
+            pickerState.day = dt.day;
+            pickerState.hour = dt.hour % 12 === 0 ? 12 : dt.hour % 12;
+            pickerState.minute = dt.minute;
+            pickerState.ampm = dt.hour >= 12 ? 'PM' : 'AM';
+            pickerState.mode = 'hour';
+
+            document.getElementById('modalDateInput').value = dt.toFormat("yyyy-MM-dd");
+            updateModalClockFace();
+            document.getElementById('clockModal').style.display = 'flex';
+        }
+
+        function closePicker(save) {
+            if (save && currentActiveKey) {
+                let h = pickerState.hour;
+                if (pickerState.ampm === 'PM' && h < 12) h += 12;
+                if (pickerState.ampm === 'AM' && h === 12) h = 0;
+
+                const dateVal = document.getElementById('modalDateInput').value;
+                let baseDt = dateVal ? DateTime.fromISO(dateVal, { zone: zoneMap[currentActiveKey] }) : DateTime.now().setZone(zoneMap[currentActiveKey]);
+                
+                let updatedDt = baseDt.set({ hour: h, minute: pickerState.minute, second: 0 });
+                applyDateTimeToAll(currentActiveKey, updatedDt);
+            }
+            document.getElementById('clockModal').style.display = 'none';
+        }
+
+        function switchMode(mode) {
+            pickerState.mode = mode;
+            updateModalClockFace();
+        }
+
+        function setAmPm(val) {
+            pickerState.ampm = val;
+            document.getElementById('btnAM').classList.toggle('active', val === 'AM');
+            document.getElementById('btnPM').classList.toggle('active', val === 'PM');
+        }
+
+        function updateModalClockFace() {
+            document.getElementById('modalHour').innerText = String(pickerState.hour).padStart(2, '0');
+            document.getElementById('modalMinute').innerText = String(pickerState.minute).padStart(2, '0');
+            document.getElementById('modalHour').classList.toggle('active', pickerState.mode === 'hour');
+            document.getElementById('modalMinute').classList.toggle('active', pickerState.mode === 'minute');
+
+            const face = document.getElementById('clockFace');
+            face.innerHTML = '';
+
+            const radius = 60;
+            const centerX = 90;
+            const centerY = 90;
+
+            if (pickerState.mode === 'hour') {
+                for (let i = 1; i <= 12; i++) {
+                    const angle = (i * 30 - 90) * (Math.PI / 180);
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+
+                    const div = document.createElement('div');
+                    div.className = `clock-number ${pickerState.hour === i ? 'selected' : ''}`;
+                    div.innerText = i;
+                    div.style.left = `${x}px`;
+                    div.style.top = `${y}px`;
+                    div.onclick = (e) => {
+                        e.stopPropagation();
+                        pickerState.hour = i;
+                        switchMode('minute');
+                    };
+                    face.appendChild(div);
+                }
+            } else {
+                const minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+                minutes.forEach((m, index) => {
+                    const angle = (index * 30 - 90) * (Math.PI / 180);
+                    const x = centerX + radius * Math.cos(angle);
+                    const y = centerY + radius * Math.sin(angle);
+
+                    const div = document.createElement('div');
+                    div.className = `clock-number ${pickerState.minute === m ? 'selected' : ''}`;
+                    div.innerText = String(m).padStart(2, '0');
+                    div.style.left = `${x}px`;
+                    div.style.top = `${y}px`;
+                    div.onclick = (e) => {
+                        e.stopPropagation();
+                        pickerState.minute = m;
+                        updateModalClockFace();
+                    };
+                    face.appendChild(div);
+                });
+            }
+        }
+
+        function applyDateTimeToAll(sourceKey, sourceDateTime) {
+            storedValues[sourceKey] = sourceDateTime;
+            document.getElementById(`text-${sourceKey}`).innerText = sourceDateTime.toFormat("MM/dd/yyyy hh:mm a");
+
+            keys.forEach(key => {
+                if (key !== sourceKey) {
+                    const targetDateTime = sourceDateTime.setZone(zoneMap[key]);
+                    storedValues[key] = targetDateTime;
+                    document.getElementById(`text-${key}`).innerText = targetDateTime.toFormat("MM/dd/yyyy hh:mm a");
+                }
+            });
+        }
+
+        function handleEnter(event, sourceKey) {
+            if (event.key === 'Enter') {
+                event.preventDefault(); 
+                parsePrompt(sourceKey);
+                event.target.blur(); 
+            }
+        }
+
+        function parsePrompt(sourceKey) {
+            let promptInput = document.getElementById(`prompt-${sourceKey}`);
+            let text = promptInput.value.toLowerCase().trim();
+            if(!text) return;
+
+            const sourceZone = zoneMap[sourceKey];
+            let targetDate = DateTime.now().setZone(sourceZone);
+
+            if (text.includes("kal") || text.includes("tomorrow")) {
+                targetDate = targetDate.plus({ days: 1 });
+            } else if (text.includes("parso") || text.includes("in 2 days")) {
+                targetDate = targetDate.plus({ days: 2 });
+            }
+
+            let hour = null;
+            let minute = 0;
+            // Updated Regex to support both colon (:) and dot (.) separators for time like 8:30 or 8.30
+            const timeMatch = text.match(/(\d{1,2})(?:[:\.](\d{2}))?/);
+            if (timeMatch) {
+                hour = parseInt(timeMatch[1]);
+                if (timeMatch[2]) minute = parseInt(timeMatch[2]);
+            }
+
+            const isPM = text.includes("pm") || text.includes("sham") || text.includes("shaam") || text.includes("raat") || text.includes("dopehar");
+            const isAM = text.includes("am") || text.includes("subah");
+
+            if (hour !== null) {
+                if (isPM && hour < 12) hour += 12;
+                else if (isAM && hour === 12) hour = 0;
+                else if (!isPM && !isAM && hour < 8 && (text.includes("sham") || text.includes("raat"))) hour += 12; 
+
+                targetDate = targetDate.set({ hour: hour, minute: minute, second: 0 });
+                promptInput.style.backgroundColor = "#d4edda";
+                setTimeout(() => { promptInput.style.backgroundColor = ""; }, 500);
+
+                applyDateTimeToAll(sourceKey, targetDate);
+            } else {
+                promptInput.style.backgroundColor = "#f8d7da";
+                setTimeout(() => { promptInput.style.backgroundColor = ""; }, 500);
+            }
+        }
+
+        function handleDropdownChange() {
+            updateRealTimeClocks();
+            if (currentActiveKey && storedValues[currentActiveKey]) {
+                applyDateTimeToAll(currentActiveKey, storedValues[currentActiveKey]);
+            }
+        }
+
+        updateRealTimeClocks();
+        setInterval(updateRealTimeClocks, 1000);
+    </script>
+</body>
+</html>
